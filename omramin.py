@@ -292,6 +292,10 @@ def garmin_login(config_path: str) -> T.Optional[GC.Garmin]:
         gc.login(tokenstore=tokendata)
         L.debug(f"Garmin login successful using cached tokens for {email}")
 
+        # Save tokens back to keyring in case they were proactively refreshed during login
+        # (fix from bugficks/omramin PR #26)
+        save_service_tokens(config_path, "garmin", email, gc.client.dumps())  # pylint: disable=no-member
+
     except (FileNotFoundError, binascii.Error, KeyError, GC.GarminConnectAuthenticationError):
         # Precedence: env > config > prompt
         password = _E("GARMIN_PASSWORD")
