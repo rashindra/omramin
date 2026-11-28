@@ -16,7 +16,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable
@@ -82,15 +81,20 @@ def collect_day(client: GarminPersonalApiClient, day: date) -> dict[str, Any]:
 
 
 def write_atomic(path: Path, data: dict[str, Any]) -> None:
+    """Write via a temp file and rename.
+
+    The file is created with default permissions (no chmod) so it inherits the folder's
+    ACL. On Synology, restricting the mode breaks ACL inheritance and Synology Drive can
+    then no longer read (and sync) the file. Protect the output folder instead.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-", suffix=".json")
+    tmp = path.parent / f".tmp-{os.getpid()}-{path.name}"
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
-        os.chmod(tmp, 0o640)
         os.replace(tmp, path)
     except BaseException:
-        Path(tmp).unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
         raise
 
 
