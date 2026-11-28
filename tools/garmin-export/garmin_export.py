@@ -96,6 +96,9 @@ def write_atomic(path: Path, data: dict[str, Any]) -> None:
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
+    # Synology Drive does not notice a rename onto an existing file from outside DSM,
+    # but it does notice a timestamp change on the file itself.
+    os.utime(path)
 
 
 def main() -> int:
